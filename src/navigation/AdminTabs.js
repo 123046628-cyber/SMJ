@@ -1,10 +1,10 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Feather } from '@expo/vector-icons';
-import { theme } from '../theme';
-import AdminHomeScreen from '../screens/admin/AdminHomeScreen';
-import VerificationScreen from '../screens/admin/VerificationScreen';
-import SecurityScreen from '../screens/admin/SecurityScreen';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ROSE } from '../utils/colors';
+import AdminHome from '../screens/admin/AdminHomeScreen';
+import AdminVerificationScreen from '../screens/admin/AdminVerificationScreen.js';
+import AdminSecurity from '../screens/admin/AdminSecurityScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -12,26 +12,34 @@ export default function AdminTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: '#C4A8B4',
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginBottom: 4 },
-        tabBarStyle: {
-          backgroundColor: '#fff',
-          borderTopColor: theme.colors.border,
-          height: 80, paddingTop: 8,
+        tabBarIcon: ({ color, size }) => {
+          let iconName;
+          switch (route.name) {
+            case 'Dashboard': iconName = 'trending-up-outline'; break;
+            case 'Verificación': iconName = 'checkmark-circle-outline'; break;
+            case 'Seguridad': iconName = 'shield-outline'; break;
+            default: iconName = 'home-outline';
+          }
+          return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarIcon: ({ color }) => {
-          const icons: Record<string, string> = {
-            Dashboard: 'trending-up', Verificación: 'user-check', Seguridad: 'shield',
-          };
-          return <Feather name={icons[route.name] as any} size={22} color={color} />;
+        tabBarActiveTintColor: ROSE,
+        tabBarInactiveTintColor: '#C4A8B4',
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          borderTopColor: 'rgba(216,27,96,0.1)',
+          paddingBottom: 6,
+          height: 60,
+        },
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: '600',
         },
       })}
     >
-      <Tab.Screen name="Dashboard" component={AdminHomeScreen} />
-      <Tab.Screen name="Verificación" component={VerificationScreen} />
-      <Tab.Screen name="Seguridad" component={SecurityScreen} />
+      <Tab.Screen name="Dashboard" component={AdminHome} />
+      <Tab.Screen name="Verificación" component={AdminVerificationScreen} />
+      <Tab.Screen name="Seguridad" component={AdminSecurity} />
     </Tab.Navigator>
   );
 }

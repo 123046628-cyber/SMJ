@@ -1,12 +1,12 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Feather } from '@expo/vector-icons';
-import { theme } from '../theme';
-import DoctorHomeScreen from '../screens/doctor/DoctorHomeScreen';
-import PatientsScreen from '../screens/doctor/PatientsScreen';
-import ChatScreen from '../screens/doctor/ChatScreen';
-import ContentScreen from '../screens/doctor/ContentScreen';
-import ProfileScreen from '../screens/patient/ProfileScreen';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ROSE } from '../utils/colors';
+import DoctorHome from '../screens/doctor/DoctorHomeScreen';
+import DoctorPatients from '../screens/doctor/DoctorPatientsScreen';
+import DoctorChat from '../screens/doctor/DoctorChatScreen';
+import DoctorContent from '../screens/doctor/DoctorContentScreen';
+import DoctorProfile from '../screens/patient/PatientProfileScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -14,29 +14,38 @@ export default function DoctorTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: '#C4A8B4',
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginBottom: 4 },
-        tabBarStyle: {
-          backgroundColor: '#fff',
-          borderTopColor: theme.colors.border,
-          height: 80, paddingTop: 8,
+        tabBarIcon: ({ color, size }) => {
+          let iconName;
+          switch (route.name) {
+            case 'Citas': iconName = 'calendar-outline'; break;
+            case 'Pacientes': iconName = 'people-outline'; break;
+            case 'Chat': iconName = 'chatbubbles-outline'; break;
+            case 'Contenido': iconName = 'document-text-outline'; break;
+            case 'Perfil': iconName = 'person-outline'; break;
+            default: iconName = 'home-outline';
+          }
+          return <Ionicons name={iconName} size={size} color={color} />;
         },
-        tabBarIcon: ({ color }) => {
-          const icons: Record<string, string> = {
-            Citas: 'calendar', Pacientes: 'users', Chat: 'message-circle',
-            Contenido: 'file-text', Perfil: 'user',
-          };
-          return <Feather name={icons[route.name] as any} size={22} color={color} />;
+        tabBarActiveTintColor: ROSE,
+        tabBarInactiveTintColor: '#C4A8B4',
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          borderTopColor: 'rgba(216,27,96,0.1)',
+          paddingBottom: 6,
+          height: 60,
+        },
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: '600',
         },
       })}
     >
-      <Tab.Screen name="Citas" component={DoctorHomeScreen} />
-      <Tab.Screen name="Pacientes" component={PatientsScreen} />
-      <Tab.Screen name="Chat" component={ChatScreen} />
-      <Tab.Screen name="Contenido" component={ContentScreen} />
-      <Tab.Screen name="Perfil" component={ProfileScreen} />
+      <Tab.Screen name="Citas" component={DoctorHome} />
+      <Tab.Screen name="Pacientes" component={DoctorPatients} />
+      <Tab.Screen name="Chat" component={DoctorChat} />
+      <Tab.Screen name="Contenido" component={DoctorContent} />
+      <Tab.Screen name="Perfil" component={DoctorProfile} />
     </Tab.Navigator>
   );
 }

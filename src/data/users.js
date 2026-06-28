@@ -1,0 +1,38 @@
+export const users = [
+  {
+    id: 1,
+    name: 'Ana García López',
+    email: 'ana@example.com',
+    password: '123456',
+    role: 'patient',
+    age: 28,
+    week: 24,
+    phone: '+52 55 1234 5678',
+    gender: 'Femenino',
+  },
+  {
+    id: 2,
+    name: 'Dr. Carlos Méndez',
+    email: 'doctor@example.com',
+    password: '123456',
+    role: 'doctor',
+    specialty: 'Medicina Materno-Fetal',
+    phone: '+52 55 8765 4321',
+  },
+  {
+    id: 3,
+    name: 'Admin',
+    email: 'admin@example.com',
+    password: '123456',
+    role: 'admin',
+  },
+  {
+    id: 4,
+    name: 'María Torres Ruiz',
+    email: 'maria@example.com',
+    password: '123456',
+    role: 'patient',
+    age: 32,
+    week: 36,
+  },
+];

@@ -1,243 +1,543 @@
-import React, { useState } from 'react';
-import {
-  View, Text, FlatList, TouchableOpacity, ScrollView,
-  TextInput, StyleSheet,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
-import { theme } from '../../theme';
-import Avatar from '../../components/Avatar';
-import Badge from '../../components/Badge';
-import BottomSheet from '../../components/BottomSheet';
-import PrimaryButton from '../../components/PrimaryButton';
+import React, { useState, useContext } from 'react';
+import {View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput} from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { AuthContext } from '../../context/AuthContext';
+import { ROSE, PINK_BG, PRIMARY_DARK, GRAY } from '../../utils/colors';
+import StatusBarCustom from '../../components/common/StatusBarCustom';
+import Avatar from '../../components/common/Avatar';
+import Badge from '../../components/common/Badge';
+import Button from '../../components/common/Button';
 
-const appointments = [
-  { patient: 'Ana García López', age: 28, week: 24, date: '23 jun', time: '10:00 AM', status: 'pending' },
-  { patient: 'María Torres Ruiz', age: 32, week: 36, date: '23 jun', time: '11:30 AM', status: 'confirmed' },
-  { patient: 'Sofía Mendoza', age: 25, week: 18, date: '24 jun', time: '9:00 AM', status: 'pending' },
+const docAppointments = [
+  { patient: 'Ana García López', age: 28, week: 24, date: '23 jul', time: '10:00 AM', status: 'pending' },
+  { patient: 'María Torres Ruiz', age: 32, week: 36, date: '23 jul', time: '11:30 AM', status: 'confirmed' },
+  { patient: 'Sofía Mendoza', age: 25, week: 18, date: '24 jul', time: '9:00 AM', status: 'pending' },
+  { patient: 'Valentina Cruz', age: 30, week: 12, date: '25 jul', time: '4:00 PM', status: 'confirmed' },
 ];
 
 export default function DoctorHomeScreen() {
-  const [tab, setTab] = useState<'pending' | 'confirmed'>('pending');
-  const [detail, setDetail] = useState<number | null>(null);
+  const { user } = useContext(AuthContext);
+  const doctorName = user?.name || 'Dr.';
+  const [tab, setTab] = useState('pending');
+  const [detail, setDetail] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
   const [showCancel, setShowCancel] = useState(false);
-  const [reason, setReason] = useState('');
 
-  const filtered = appointments.filter(a => a.status === tab);
+  const filtered = docAppointments.filter(a => a.status === tab);
+
+  if (detail !== null) {
+    const app = docAppointments[detail];
+    return (
+      <View style={styles.container}>
+        <StatusBarCustom />
+        <View style={styles.detailHeader}>
+          <TouchableOpacity onPress={() => setDetail(null)} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={20} color={ROSE} />
+          </TouchableOpacity>
+          <Text style={styles.detailTitle}>Detalle de cita</Text>
+        </View>
+        <ScrollView contentContainerStyle={styles.detailContent}>
+          <View style={styles.detailCard}>
+            <View style={styles.detailPatient}>
+              <Avatar name={app.patient} size={56} />
+              <View>
+                <Text style={styles.detailPatientName}>{app.patient}</Text>
+                <Text style={styles.detailPatientMeta}>{app.age} años • Semana {app.week} de gestación</Text>
+              </View>
+            </View>
+            <View style={styles.detailGrid}>
+              <View style={styles.detailItemBox}><Text style={styles.detailItemLabel}>Fecha</Text><Text style={styles.detailItemValue}>{app.date}</Text></View>
+              <View style={styles.detailItemBox}><Text style={styles.detailItemLabel}>Hora</Text><Text style={styles.detailItemValue}>{app.time}</Text></View>
+              <View style={styles.detailItemBox}><Text style={styles.detailItemLabel}>Tipo</Text><Text style={styles.detailItemValue}>Consulta prenatal</Text></View>
+              <View style={styles.detailItemBox}><Text style={styles.detailItemLabel}>Estado</Text><Text style={styles.detailItemValue}>{app.status === 'pending' ? 'Pendiente' : 'Confirmada'}</Text></View>
+            </View>
+          </View>
+          {app.status === 'pending' && (
+            <View style={styles.actionRow}>
+              <TouchableOpacity style={[styles.actionBtn, styles.acceptBtn]}><Ionicons name="checkmark" size={18} color="#fff" /><Text style={styles.actionBtnText}>Aceptar</Text></TouchableOpacity>
+              <TouchableOpacity style={[styles.actionBtn, styles.rejectBtn]}><Ionicons name="close" size={18} color={ROSE} /><Text style={styles.actionBtnTextReject}>Rechazar</Text></TouchableOpacity>
+            </View>
+          )}
+          <TouchableOpacity style={styles.cancelButton} onPress={() => setShowCancel(true)}>
+            <Text style={styles.cancelText}>Cancelar cita</Text>
+          </TouchableOpacity>
+        </ScrollView>
+
+        {showCancel && (
+          <View style={styles.overlay}>
+            <TouchableOpacity style={styles.overlayBg} onPress={() => setShowCancel(false)} />
+            <View style={styles.sheet}>
+              <View style={styles.sheetHandle} />
+              <Text style={styles.sheetTitle}>Cancelar cita</Text>
+              <View style={styles.field}>
+                <Text style={styles.fieldLabel}>Motivo de cancelación *</Text>
+                <TextInput
+                  style={styles.textArea}
+                  value={cancelReason}
+                  onChangeText={setCancelReason}
+                  placeholder="Describe el motivo..."
+                  multiline
+                  numberOfLines={4}
+                />
+              </View>
+              <Button title="Confirmar cancelación" onPress={() => setShowCancel(false)} />
+              <TouchableOpacity onPress={() => setShowCancel(false)} style={styles.closeSheet}>
+                <Text style={styles.closeText}>Volver</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      {/* Header */}
+    <View style={styles.container}>
+      <StatusBarCustom />
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Mis Citas</Text>
-          <Text style={styles.sub}>Dr. Carlos Méndez</Text>
+          <Text style={styles.subtitle}>{doctorName}</Text>
         </View>
-        <TouchableOpacity style={styles.bellBtn}>
-          <Feather name="bell" size={20} color={theme.colors.primary} />
+        <TouchableOpacity style={styles.bellButton}>
+          <Ionicons name="notifications-outline" size={20} color={ROSE} />
         </TouchableOpacity>
       </View>
 
-      {/* Stats */}
-      <View style={styles.statsRow}>
-        {[
-          { label: 'Hoy', value: '4', color: theme.colors.primary },
-          { label: 'Esta semana', value: '12', color: '#4CAF50' },
-          { label: 'Pendientes', value: '3', color: '#FF9800' },
-        ].map((s, i) => (
-          <View key={i} style={styles.statCard}>
-            <Text style={[styles.statValue, { color: s.color }]}>{s.value}</Text>
-            <Text style={styles.statLabel}>{s.label}</Text>
-          </View>
-        ))}
+      <View style={styles.stats}>
+        <View style={styles.statItem}><Text style={[styles.statValue, { color: ROSE }]}>4</Text><Text style={styles.statLabel}>Hoy</Text></View>
+        <View style={styles.statItem}><Text style={[styles.statValue, { color: '#4CAF50' }]}>12</Text><Text style={styles.statLabel}>Esta semana</Text></View>
+        <View style={styles.statItem}><Text style={[styles.statValue, { color: '#FF9800' }]}>3</Text><Text style={styles.statLabel}>Pendientes</Text></View>
       </View>
 
-      {/* Tabs */}
       <View style={styles.tabContainer}>
-        <View style={styles.tabs}>
-          {(['pending', 'confirmed'] as const).map(t => (
-            <TouchableOpacity key={t} onPress={() => setTab(t)}
-              style={[styles.tabBtn, tab === t && styles.tabBtnActive]}>
-              <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
-                {t === 'pending' ? 'Pendientes' : 'Confirmadas'}
-              </Text>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.tabWrapper}>
+          <TouchableOpacity style={[styles.tab, tab === 'pending' && styles.tabActive]} onPress={() => setTab('pending')}>
+            <Text style={[styles.tabText, tab === 'pending' && styles.tabTextActive]}>Pendientes</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.tab, tab === 'confirmed' && styles.tabActive]} onPress={() => setTab('confirmed')}>
+            <Text style={[styles.tabText, tab === 'confirmed' && styles.tabTextActive]}>Confirmadas</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
-      <FlatList
-        data={filtered}
-        keyExtractor={(_, i) => String(i)}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item, index }) => (
-          <TouchableOpacity style={[styles.card, {
-            borderLeftColor: item.status === 'confirmed' ? '#4CAF50' : theme.colors.accent,
-          }]} onPress={() => setDetail(appointments.indexOf(item))}>
-            <View style={styles.cardRow}>
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {filtered.map((item, index) => (
+          <TouchableOpacity key={index} style={[styles.appointmentCard, { borderLeftColor: item.status === 'confirmed' ? '#4CAF50' : '#F48FB1' }]} onPress={() => setDetail(docAppointments.indexOf(item))}>
+            <View style={styles.appointmentRow}>
               <Avatar name={item.patient} size={44} />
-              <View style={{ flex: 1 }}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.patientName}>{item.patient}</Text>
-                  <Badge
-                    label={item.status === 'confirmed' ? 'Confirmada' : 'Pendiente'}
-                    color={item.status === 'confirmed' ? 'green' : 'rose'}
-                  />
+              <View style={styles.appointmentInfo}>
+                <View style={styles.appointmentHeader}>
+                  <Text style={styles.appointmentPatient}>{item.patient}</Text>
+                  <Badge label={item.status === 'confirmed' ? 'Confirmada' : 'Pendiente'} color={item.status === 'confirmed' ? 'green' : 'rose'} />
                 </View>
-                <Text style={styles.patientMeta}>Semana {item.week} • {item.age} años</Text>
-                <View style={styles.metaRow}>
-                  <View style={styles.metaItem}>
-                    <Feather name="calendar" size={11} color={theme.colors.accent} />
-                    <Text style={styles.metaText}>{item.date}</Text>
-                  </View>
-                  <View style={styles.metaItem}>
-                    <Feather name="clock" size={11} color={theme.colors.accent} />
-                    <Text style={styles.metaText}>{item.time}</Text>
-                  </View>
+                <Text style={styles.appointmentMeta}>Semana {item.week} • {item.age} años</Text>
+                <View style={styles.appointmentDateTime}>
+                  <Ionicons name="calendar-outline" size={11} color="#F48FB1" />
+                  <Text style={styles.appointmentDateText}>{item.date}</Text>
+                  <Ionicons name="time-outline" size={11} color="#F48FB1" />
+                  <Text style={styles.appointmentDateText}>{item.time}</Text>
                 </View>
               </View>
-              <Feather name="chevron-right" size={16} color="#C4A8B4" />
+              <Ionicons name="chevron-forward" size={16} color="#C4A8B4" />
             </View>
           </TouchableOpacity>
-        )}
-      />
-
-      {/* Detail bottom sheet */}
-      <BottomSheet visible={detail !== null} onClose={() => setDetail(null)}>
-        {detail !== null && (
-          <View style={{ gap: 16, paddingBottom: 8 }}>
-            <View style={styles.sheetPatientRow}>
-              <Avatar name={appointments[detail].patient} size={52} />
-              <View>
-                <Text style={styles.sheetName}>{appointments[detail].patient}</Text>
-                <Text style={styles.sheetMeta}>
-                  {appointments[detail].age} años • Semana {appointments[detail].week}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.infoGrid}>
-              {[
-                { label: 'Fecha', value: appointments[detail].date },
-                { label: 'Hora', value: appointments[detail].time },
-                { label: 'Tipo', value: 'Consulta prenatal' },
-                { label: 'Estado', value: appointments[detail].status === 'pending' ? 'Pendiente' : 'Confirmada' },
-              ].map((item, i) => (
-                <View key={i} style={styles.infoItem}>
-                  <Text style={styles.infoLabel}>{item.label}</Text>
-                  <Text style={styles.infoValue}>{item.value}</Text>
-                </View>
-              ))}
-            </View>
-            {appointments[detail].status === 'pending' && (
-              <View style={styles.actionRow}>
-                <TouchableOpacity style={styles.rejectBtn}>
-                  <Feather name="x" size={16} color={theme.colors.primary} />
-                  <Text style={styles.rejectText}>Rechazar</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.acceptBtn}>
-                  <Feather name="check" size={16} color="#fff" />
-                  <Text style={styles.acceptText}>Aceptar</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-            <TouchableOpacity style={styles.cancelLink} onPress={() => setShowCancel(true)}>
-              <Text style={styles.cancelLinkText}>Cancelar esta cita</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </BottomSheet>
-
-      {/* Cancel reason bottom sheet */}
-      <BottomSheet visible={showCancel} onClose={() => setShowCancel(false)}>
-        <View style={{ gap: 16, paddingBottom: 8 }}>
-          <Text style={styles.cancelTitle}>Cancelar cita</Text>
-          <Text style={styles.fieldLabel}>Motivo de cancelación *</Text>
-          <TextInput
-            style={styles.reasonInput}
-            value={reason}
-            onChangeText={setReason}
-            placeholder="Describe el motivo..."
-            placeholderTextColor={theme.colors.mutedFg}
-            multiline
-            numberOfLines={4}
-          />
-          <PrimaryButton label="Confirmar cancelación" onPress={() => { setShowCancel(false); setDetail(null); }} />
-        </View>
-      </BottomSheet>
-    </SafeAreaView>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.colors.background },
+  container: {
+    flex: 1,
+    backgroundColor: PINK_BG,
+  },
+
   header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingTop: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingHorizontal: 24,
+    paddingVertical: 8,
   },
-  title: { fontSize: 24, fontWeight: '900', color: theme.colors.primaryDeep },
-  sub: { fontSize: 12, color: theme.colors.mutedFg },
-  bellBtn: {
-    width: 44, height: 44, backgroundColor: '#fff', borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center', ...theme.shadow.card,
+
+  title: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: PRIMARY_DARK,
   },
-  statsRow: { flexDirection: 'row', paddingHorizontal: 20, gap: 12, marginVertical: 16 },
-  statCard: {
-    flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 12,
-    alignItems: 'center', ...theme.shadow.card,
+
+  subtitle: {
+    fontSize: 12,
+    color: GRAY,
+    marginTop: 2,
   },
-  statValue: { fontSize: 22, fontWeight: '900' },
-  statLabel: { fontSize: 10, color: theme.colors.mutedFg, marginTop: 2 },
-  tabContainer: { paddingHorizontal: 20, marginBottom: 12 },
-  tabs: {
-    backgroundColor: '#fff', borderRadius: theme.radius.lg,
-    padding: 4, flexDirection: 'row', ...theme.shadow.card,
+
+  bellButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  tabBtn: { flex: 1, paddingVertical: 10, borderRadius: theme.radius.md, alignItems: 'center' },
-  tabBtnActive: { backgroundColor: theme.colors.primary },
-  tabText: { fontSize: 13, fontWeight: '700', color: theme.colors.mutedFg },
-  tabTextActive: { color: '#fff' },
-  list: { paddingHorizontal: 20, gap: 12, paddingBottom: 40 },
-  card: {
-    backgroundColor: '#fff', borderRadius: 18, padding: 16,
-    borderLeftWidth: 4, ...theme.shadow.card,
+
+  stats: {
+    flexDirection: 'row',
+    paddingHorizontal: 24,
+    gap: 12,
+    marginVertical: 8,
   },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  patientName: { fontSize: 14, fontWeight: '700', color: theme.colors.foreground, flex: 1 },
-  patientMeta: { fontSize: 11, color: theme.colors.mutedFg, marginTop: 2 },
-  metaRow: { flexDirection: 'row', gap: 12, marginTop: 4 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 11, color: theme.colors.mutedFg },
-  sheetPatientRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  sheetName: { fontSize: 17, fontWeight: '800', color: theme.colors.foreground },
-  sheetMeta: { fontSize: 12, color: theme.colors.mutedFg, marginTop: 2 },
-  infoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  infoItem: {
-    width: '47%', backgroundColor: theme.colors.inputBg,
-    borderRadius: 14, padding: 12,
+
+  statItem: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 12,
+    alignItems: 'center',
+    shadowColor: ROSE,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    elevation: 2,
   },
-  infoLabel: { fontSize: 11, color: theme.colors.mutedFg },
-  infoValue: { fontSize: 13, fontWeight: '700', color: theme.colors.foreground, marginTop: 2 },
-  actionRow: { flexDirection: 'row', gap: 12 },
-  rejectBtn: {
-    flex: 1, backgroundColor: '#FCE4EC', borderRadius: 16, paddingVertical: 14,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+
+  statValue: {
+    fontSize: 24,
+    fontWeight: '900',
   },
-  rejectText: { color: theme.colors.primary, fontWeight: '700', fontSize: 14 },
+
+  statLabel: {
+    fontSize: 10,
+    color: GRAY,
+    marginTop: 2,
+  },
+
+  tabContainer: {
+    paddingHorizontal: 24,
+    marginVertical: 8,
+  },
+
+  tabWrapper: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 4,
+    shadowColor: ROSE,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    elevation: 2,
+  },
+
+  tab: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+
+  tabActive: {
+    backgroundColor: ROSE,
+  },
+
+  tabText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: GRAY,
+  },
+
+  tabTextActive: {
+    color: '#fff',
+  },
+
+  list: {
+    paddingHorizontal: 24,
+    paddingBottom: 80,
+    gap: 12,
+  },
+
+  appointmentCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    borderLeftWidth: 4,
+    shadowColor: ROSE,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    elevation: 2,
+  },
+
+  appointmentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+
+  appointmentInfo: {
+    flex: 1,
+  },
+
+  appointmentHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+
+  appointmentPatient: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1A1023',
+  },
+
+  appointmentMeta: {
+    fontSize: 12,
+    color: GRAY,
+    marginTop: 2,
+  },
+
+  appointmentDateTime: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+
+  appointmentDateText: {
+    fontSize: 12,
+    color: GRAY,
+  },
+
+  // Detail view
+  detailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    gap: 12,
+  },
+
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 16,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+
+  detailTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: PRIMARY_DARK,
+  },
+
+  detailContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+    gap: 16,
+  },
+
+  detailCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: ROSE,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 2,
+  },
+
+  detailPatient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginBottom: 16,
+  },
+
+  detailPatientName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#1A1023',
+  },
+
+  detailPatientMeta: {
+    fontSize: 12,
+    color: GRAY,
+  },
+
+  detailGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+
+  detailItemBox: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: '#FFF0F4',
+    borderRadius: 12,
+    padding: 12,
+  },
+
+  detailItemLabel: {
+    fontSize: 12,
+    color: GRAY,
+  },
+
+  detailItemValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1A1023',
+    marginTop: 2,
+  },
+
+  actionRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+
+  actionBtn: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 16,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+
   acceptBtn: {
-    flex: 1, backgroundColor: '#4CAF50', borderRadius: 16, paddingVertical: 14,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    backgroundColor: '#4CAF50',
   },
-  acceptText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  cancelLink: { alignItems: 'center', paddingVertical: 4 },
-  cancelLinkText: { color: theme.colors.mutedFg, fontSize: 13, fontWeight: '600' },
-  cancelTitle: { fontSize: 18, fontWeight: '800', color: theme.colors.foreground },
-  fieldLabel: { fontSize: 12, fontWeight: '700', color: theme.colors.primaryDeep },
-  reasonInput: {
-    backgroundColor: theme.colors.inputBg, borderRadius: theme.radius.md,
-    borderWidth: 1.5, borderColor: theme.colors.border,
-    padding: 14, fontSize: 14, color: theme.colors.foreground,
-    textAlignVertical: 'top', minHeight: 100,
+
+  rejectBtn: {
+    backgroundColor: '#FCE4EC',
+  },
+
+  actionBtnText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+
+  actionBtnTextReject: {
+    color: ROSE,
+    fontWeight: 'bold',
+  },
+
+  cancelButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(216,27,96,0.15)',
+  },
+
+  cancelText: {
+    color: GRAY,
+    fontWeight: '600',
+  },
+
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'flex-end',
+    zIndex: 50,
+  },
+
+  overlayBg: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(26,16,35,0.5)',
+  },
+
+  sheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    gap: 16,
+  },
+
+  sheetHandle: {
+    width: 48,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#E0E0E0',
+    alignSelf: 'center',
+    marginBottom: 8,
+  },
+
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#1A1023',
+  },
+
+  field: {
+    gap: 4,
+  },
+
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: PRIMARY_DARK,
+  },
+
+  textArea: {
+    backgroundColor: '#FFF0F4',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: 'rgba(216,27,96,0.15)',
+    padding: 12,
+    fontSize: 14,
+    color: '#1A1023',
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+
+  closeSheet: {
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+
+  closeText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: GRAY,
   },
 });

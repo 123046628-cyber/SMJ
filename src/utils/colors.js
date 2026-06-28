@@ -1,0 +1,12 @@
+export const ROSE = '#D81B60';
+export const PINK_BG = '#FFF5F7';
+export const PRIMARY_DARK = '#880E4F';
+export const GRAY = '#9E6B7F';
+export const WHITE = '#FFFFFF';
+export const BLACK = '#1A1023';
+export const LIGHT_PINK = '#FCE4EC';
+export const SOFT_PINK = '#FFF0F4';
+export const GREEN = '#4CAF50';
+export const ORANGE = '#FF9800';
+export const BLUE = '#1E88E5';
+export const RED = '#E53935';
